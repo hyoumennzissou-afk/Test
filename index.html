@@ -271,7 +271,15 @@
     background-size:92px 92px,137px 137px;background-position:0 0,34px 48px;animation:twinklebg 5s ease-in-out infinite alternate}
   @keyframes twinklebg{to{opacity:.22}}
   .wrap{position:relative;z-index:1}
-  .pill,.iconbtn{border:3px solid rgba(255,255,255,.9);background:linear-gradient(180deg,#fff,#eaf7ff)}
+  .pill,.iconbtn{border:3px solid rgba(255,255,255,.9);background:linear-gradient(180deg,#fff,#eaf7ff);color:#24324a}
+  .note{color:#52648c}
+  @media(max-width:480px){
+    .pill small{display:none}.pill{font-size:17px;padding:8px 2px}
+    .iconbtn{width:44px;min-height:44px;font-size:19px}.hud{gap:6px}
+    .eggcard .ename{white-space:normal;font-size:14px}
+    .rays,.reveal::before{width:min(290px,80vw);height:min(290px,80vw)}
+    .paths{gap:7px}.pathcard{min-height:138px}
+  }
   .goal{border:3px solid #fff;box-shadow:0 7px 0 rgba(146,96,0,.18),0 16px 30px rgba(36,50,74,.18)}
   .island{height:330px;border:4px solid rgba(255,255,255,.92);
     box-shadow:0 10px 0 rgba(18,105,150,.18),0 24px 44px rgba(18,80,120,.28),inset 0 0 0 2px rgba(255,255,255,.35);
@@ -424,7 +432,7 @@
 
   <main class="panel" id="panel"></main>
   <p class="note">なかまは ほしを あつめてくれるよ。しまの なかまを タップすると よろこぶよ💛</p>
-  <p class="parent-note">保護者の方へ：進行はこの端末に保存されます。音は右上の🔊、最初からは↺で確認してから戻せます。5〜10分を目安に休憩をはさんでください。</p>
+  <p class="parent-note">保護者の方へ：進行はこの端末に保存されます。音は右上の🔊、音楽は🎵、最初からは↺で確認してから戻せます。5〜10分を目安に休憩をはさんでください。</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -497,14 +505,15 @@ function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
   rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
-  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:false};
+  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:false,lastAdventure:0};
 }
 var SAVE_KEY="tamago-rescue-save-v1";
 function saveGame(){
  try{
   var data={stars:S.stars,sound:S.sound,owned:S.owned,selected:S.selected,
    rescues:S.rescues,fed:S.fed,totalEarned:S.totalEarned,goalIndex:S.goalIndex,
-   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex,adventures:S.adventures,shells:S.shells,music:S.music};
+   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex,adventures:S.adventures,shells:S.shells,music:S.music,
+   pending:S.pending,mode:S.mode,cracks:S.cracks,lastHatch:S.lastHatch,lastAdventure:S.lastAdventure||0};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(e){}
 }
@@ -515,9 +524,21 @@ function loadGame(){
   if(!raw)return base;
   var data=JSON.parse(raw);
   for(var k in base){if(data[k]!==undefined)base[k]=data[k]}
-  base.tab="play";base.mode="home";base.pending=null;base.question=null;
-  base.wrong=0;base.cracks=0;base.lastHatch=null;base.tapCooldown={};
+  base.tab="play";base.question=null;base.wrong=0;base.tapCooldown={};
   if(!base.owned||typeof base.owned!=="object")base.owned={};
+  var cleanOwned={};
+  for(var id in base.owned){if(byId(id)){var o=base.owned[id]||{};
+   cleanOwned[id]={level:Math.max(1,Number(o.level)||1),xp:Math.max(0,Number(o.xp)||0),count:Math.max(1,Number(o.count)||1)}}}
+  base.owned=cleanOwned;
+  ["stars","rescues","fed","totalEarned","keys","chests","correct","playSeconds","sinceRare","adventures","shells"].forEach(function(k){base[k]=Math.max(0,Number(base[k])||0)});
+  base.goalIndex=Math.max(0,Math.min(14,Number(base.goalIndex)||0));
+  base.missionIndex=Math.max(0,Math.min(8,Number(base.missionIndex)||0));
+  if(base.selected&&!base.owned[base.selected])base.selected=null;
+  if(!EGGS[base.pending]){base.pending=null;if(base.mode==="challenge"||base.mode==="hatch")base.mode="home"}
+  if(base.mode==="challenge")base.question=null;
+  if(base.mode==="reveal"&&(!base.lastHatch||!byId(base.lastHatch.id)))base.mode="home";
+  if(["home","challenge","hatch","reveal"].indexOf(base.mode)<0)base.mode="home";
+  base.cracks=Math.max(0,Math.min(2,Number(base.cracks)||0));
   return base;
  }catch(e){return base}
 }
@@ -859,7 +880,7 @@ function makeQuestion(){
   return {title:total+"こ あったよ。"+eat+"こ たべたら のこりは いくつ？",
    speak:total+"こ あったよ。"+eat+"こ たべたら、のこりは いくつ？",
    visual:repeatEmoji(item,left)+repeatEmoji(item,eat,"eaten"),
-   answers:numChoices(left,10),answer:left,hint:"うすくない ほうは たべたぶんだよ。のこりを かぞえよう👆"};
+   answers:numChoices(left,10),answer:left,hint:"うすい ほうは たべたぶんだよ。のこりを かぞえよう👆"};
  }
  if(type==="word"){
   var w=WORDS[rand(WORDS.length)],word=w[1],idx=rand(word.length);
@@ -1013,7 +1034,9 @@ function answer(btn){
   sndGood();confetti(26);addStars(5,true);saveGame();
   fb.textContent="🎉 せいかい！ ⭐+5 ゲット！";fb.className="feedback good";
   panel.querySelectorAll(".ans").forEach(function(b){b.style.pointerEvents="none"});
-  setTimeout(function(){S.mode="hatch";S.cracks=0;renderPanel();
+  var rb=document.getElementById("backBtn"),rd=document.getElementById("readBtn");
+  if(rb){rb.disabled=true;rb.style.opacity=".35"}if(rd){rd.disabled=true;rd.style.opacity=".35"}
+  setTimeout(function(){if(S.mode!=="challenge"||!S.pending)return;S.mode="hatch";S.cracks=0;saveGame();renderPanel();
    panel.scrollIntoView({behavior:"smooth",block:"nearest"})},950);
  }else{
   S.wrong++;sndTry();btn.classList.add("wrong");
@@ -1053,6 +1076,7 @@ function rollAnimal(hab){
  return pool[rand(pool.length)];
 }
 function hatchNow(){
+ if(!S.pending){S.mode="home";saveGame();renderPanel();return}
  var a=rollAnimal(S.pending);
  var isNew=!S.owned[a.id];
  if(isNew)S.owned[a.id]={level:1,xp:0,count:1};
@@ -1098,7 +1122,9 @@ function renderAdventure(){
  });
 }
 function goAdventure(area,btn){
- S.adventures++;
+ var wait=Math.ceil((15000-(Date.now()-(S.lastAdventure||0)))/1000);
+ if(wait>0){sndPop();toast("🧭 すこし やすもうね<br>あと "+wait+"びょうで ぼうけんできるよ");return}
+ S.lastAdventure=Date.now();S.adventures++;
  var roll=Math.random(),msg="";
  if(area==="sea"&&roll<0.55){var sh=1+rand(3);S.shells+=sh;msg="🐚 かいがらを "+sh+"こ みつけた！";
   if(S.shells>=10){S.shells-=10;S.keys++;msg+="<br>🗝️ かいがら10こで かぎに なった！"}}
@@ -1225,7 +1251,8 @@ document.getElementById("resetYes").addEventListener("click",function(){
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  saveGame();
  modal.classList.remove("show");
- renderHud();renderGoal();renderIsland();renderPanel();
+ if(S.mode==="challenge"&&!S.question)S.question=makeQuestion();
+renderHud();renderGoal();renderIsland();renderPanel();
  toast("🥚 あたらしい ぼうけんの はじまり！");
 });
 modal.addEventListener("click",function(ev){if(ev.target===modal)modal.classList.remove("show")});
@@ -1233,6 +1260,10 @@ modal.addEventListener("click",function(ev){if(ev.target===modal)modal.classList
 /* 初期表示 */
 document.getElementById("soundBtn").textContent=S.sound?"🔊":"🔇";
 document.getElementById("musicBtn").textContent=S.music?"🎶":"🎵";
+document.addEventListener("pointerdown",function onceMusic(){
+ document.removeEventListener("pointerdown",onceMusic);
+ if(S.music&&S.sound)setMusic(true);
+});
 var hourNow=new Date().getHours();
 if(hourNow>=18||hourNow<6)document.getElementById("island").classList.add("night");
 setInterval(function(){if(!document.hidden){S.playSeconds+=10;saveGame()}},10000);
