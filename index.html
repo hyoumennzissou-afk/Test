@@ -394,6 +394,35 @@
    .island-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;z-index:2;pointer-events:none}
    .island .scenery,.island .land,.island .sand,.island .rainbow{display:block;z-index:1}
    .island.night .island-bg{filter:brightness(.78) saturate(1.08)}
+
+   /* ===== Walking friends + celebration juice ===== */
+   #islandAnimals{position:absolute;inset:0;z-index:7;pointer-events:none}
+   .animal{left:0;bottom:0;animation:none;pointer-events:auto;touch-action:manipulation;will-change:transform}
+   .animal:active{transform:var(--walk-transform,none) scale(.94)}
+   .animal .monster{transition:rotate .28s ease}
+   .animal.face-left .monster{rotate:y 180deg}
+   .animal.walking .monster{animation-duration:.58s}
+   .animal.happy .monster{animation:animalhappy .62s cubic-bezier(.2,1.7,.4,1),monsteridle 1.65s ease-in-out .62s infinite}
+   @keyframes animalhappy{35%{transform:translateY(-24%) scale(1.08,.94) rotate(-5deg)}68%{transform:translateY(2%) scale(.94,1.08) rotate(4deg)}}
+   .reward-badge{position:fixed;left:50%;top:34%;z-index:90;pointer-events:none;transform:translate(-50%,-50%) scale(.55) rotate(-4deg);opacity:0;
+     padding:14px 24px;border-radius:999px;border:4px solid #fff;color:#6b4a00;font-size:clamp(24px,7vw,40px);font-weight:1000;letter-spacing:.02em;
+     background:linear-gradient(180deg,#fff7ae,#ffd93d);box-shadow:0 10px 0 rgba(146,96,0,.28),0 22px 44px rgba(36,50,74,.32);text-shadow:0 2px 0 rgba(255,255,255,.75);
+     animation:rewardbadge 1.35s cubic-bezier(.16,1.45,.3,1) forwards}
+   .reward-badge.big{font-size:clamp(30px,9vw,52px);padding:18px 30px;background:linear-gradient(90deg,#ff9fc2,#ffd93d,#7be495,#5ec2ff);color:#24324a}
+   @keyframes rewardbadge{0%{opacity:0;transform:translate(-50%,-38%) scale(.5) rotate(-6deg)}18%{opacity:1;transform:translate(-50%,-54%) scale(1.12) rotate(2deg)}34%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-58%) scale(1.02)}100%{opacity:0;transform:translate(-50%,-82%) scale(.92)}}
+   .fly-star{position:fixed;z-index:92;pointer-events:none;font-size:28px;filter:drop-shadow(0 4px 4px rgba(146,96,0,.35));will-change:transform,opacity}
+   .celebrate-shake{animation:celebrateshake .42s ease-in-out}
+   .celebrate-shake-big{animation:celebrateshakebig .55s ease-in-out}
+   @keyframes celebrateshake{25%{transform:translateX(-3px) rotate(-.25deg)}55%{transform:translateX(3px) rotate(.25deg)}80%{transform:translateX(-1px)}}
+   @keyframes celebrateshakebig{18%{transform:translate(-5px,2px) rotate(-.5deg)}42%{transform:translate(5px,-2px) rotate(.5deg)}68%{transform:translate(-3px,1px)}86%{transform:translate(2px,0)}}
+   .goal.celebrate{animation:goalcelebrate .8s cubic-bezier(.2,1.6,.4,1)}
+   @keyframes goalcelebrate{35%{transform:scale(1.035) rotate(-.6deg)}65%{transform:scale(1.015) rotate(.4deg)}}
+   .treasure.pop,.mission.pop{animation:rewardpop .7s cubic-bezier(.2,1.7,.4,1)}
+   @keyframes rewardpop{35%{transform:scale(1.045) rotate(-1deg)}68%{transform:scale(.99) rotate(.5deg)}}
+   @media (prefers-reduced-motion:reduce){
+     .celebrate-shake,.celebrate-shake-big,.goal.celebrate,.treasure.pop,.mission.pop{animation:none}
+     .animal .monster{transition:none}
+   }
 </style>
 </head>
 <body>
@@ -538,7 +567,7 @@ function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
   rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
-  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:false,lastAdventure:0,streak:0};
+  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:true,lastAdventure:0,streak:0};
 }
 var SAVE_KEY="tamago-rescue-save-v1";
 function saveGame(){
@@ -706,18 +735,58 @@ function shellBurst(el){
   (function(x){setTimeout(function(){x.remove()},1150)})(d)});
 }
 
+function flyStars(fromEl,n){
+ if(!fromEl||!fromEl.getBoundingClientRect)return;
+ var target=document.getElementById("starPill");if(!target)return;
+ var r=fromEl.getBoundingClientRect(),t=target.getBoundingClientRect();
+ var sx=r.left+r.width/2,sy=r.top+r.height/2,tx=t.left+t.width/2,ty=t.top+t.height/2;
+ var count=Math.max(3,Math.min(10,n||6));
+ for(var i=0;i<count;i++){(function(i){
+  var d=document.createElement("div");d.className="fly-star";d.textContent=i%3===0?"🌟":"⭐";
+  d.style.left=(sx-14)+"px";d.style.top=(sy-14)+"px";document.body.appendChild(d);
+  var delay=i*55,arc=55+Math.random()*55;
+  if(d.animate){var anim=d.animate([
+    {transform:"translate(0,0) scale(.55) rotate(0deg)",opacity:0},
+    {transform:"translate("+((tx-sx)*.35)+"px,"+((ty-sy)*.35-arc)+"px) scale(1.18) rotate(120deg)",opacity:1,offset:.45},
+    {transform:"translate("+(tx-sx)+"px,"+(ty-sy)+"px) scale(.45) rotate(300deg)",opacity:.95}
+   ],{duration:760,delay:delay,easing:"cubic-bezier(.2,.75,.25,1)",fill:"forwards"});
+   anim.onfinish=function(){d.remove();var p=document.getElementById("starPill");if(p){p.classList.remove("pulse");void p.offsetWidth;p.classList.add("pulse")}}}
+  else setTimeout(function(){d.remove()},850+delay);
+ })(i)}
+}
+function rewardBadge(text,big){
+ var old=document.querySelector(".reward-badge");if(old)old.remove();
+ var d=document.createElement("div");d.className="reward-badge"+(big?" big":"");d.textContent=text;
+ document.body.appendChild(d);setTimeout(function(){d.remove()},1450);
+}
+function celebrate(el,tier,label){
+ tier=tier||1;
+ var island=document.getElementById("island");
+ var shakeTarget=el&&el.closest?el.closest(".panel,.island,.goal,.treasure,.mission"):null;
+ if(!shakeTarget)shakeTarget=island;
+ if(shakeTarget&&tier>=2){shakeTarget.classList.remove("celebrate-shake","celebrate-shake-big");void shakeTarget.offsetWidth;
+  shakeTarget.classList.add(tier>=4?"celebrate-shake-big":"celebrate-shake");
+  setTimeout(function(){shakeTarget.classList.remove("celebrate-shake","celebrate-shake-big")},650)}
+ if(el){burstAt(el,tier>=4?38:tier===3?30:tier===2?22:14);flyStars(el,tier>=3?9:tier===2?7:5)}
+ if(label)rewardBadge(label,tier>=3);
+}
+
 /* ============ 音 ============ */
-var AC=null;
-function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+var AC=null,masterGain=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  masterGain=AC.createGain();masterGain.gain.value=.92;
+  var comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.18;
+  masterGain.connect(comp);comp.connect(AC.destination)}catch(e){}}
  if(AC&&AC.state==="suspended")AC.resume();return AC}
+function audioOut(ctx){return masterGain||ctx.destination}
 function tone(freq,dur,type,delay,vol){
  if(!S.sound)return;var ctx=audio();if(!ctx)return;
  var t=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain();
  o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
  g.gain.setValueAtTime(vol||0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
- o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur+0.02);
+ o.connect(g);g.connect(audioOut(ctx));o.start(t);o.stop(t+dur+0.02);
 }
-function sndPop(){tone(620,.12,"sine",0,.14);tone(930,.14,"sine",.06,.12)}
+function sndPop(){var p=.96+Math.random()*.09;tone(620*p,.12,"sine",0,.13);tone(930*p,.14,"sine",.055,.11)}
 function sndGood(){[523,659,784,1047].forEach(function(f,i){tone(f,.22,"triangle",i*.09,.16)})}
 function sndTry(){tone(330,.18,"sine",0,.1);tone(294,.22,"sine",.14,.1)}
 function sndCrack(){tone(180,.08,"square",0,.07);tone(120,.1,"square",.05,.06)}
@@ -734,6 +803,11 @@ function sndRichChord(notes,delay){notes.forEach(function(f){tone(f,.42,"triangl
 var _sndGood=sndGood; sndGood=function(){_sndGood();sndRichChord([523,659,784],.18)};
 var _sndFanfare=sndFanfare; sndFanfare=function(rar){_sndFanfare(rar);sndRichChord([523,659,784,1047],.35);if(rar>=3)sndRichChord([659,784,1047,1319],.72);if(rar>=4)sndRichChord([784,1047,1319,1568],1.05)};
 var _sndLevel=sndLevel; sndLevel=function(){_sndLevel();sndRichChord([784,988,1175],.28)};
+function sndAnimal(){var base=[659,784,880,988][rand(4)];tone(base,.16,"sine",0,.11);tone(base*1.5,.2,"triangle",.07,.09);tone(base*2,.14,"sine",.13,.035)}
+function sndTreasure(){noiseBurst(.16,0,.045,2600);[392,523,659,784,1047,1319].forEach(function(f,i){tone(f,.28,"triangle",i*.075,.13)});sndRichChord([523,659,784,1047],.48);setTimeout(function(){sndCoin()},420)}
+function sndMission(){[523,659,784,1047,784,1047,1319].forEach(function(f,i){tone(f,.24,"triangle",i*.085,.14)});sndRichChord([659,784,1047],.62)}
+function sndGoal(){[784,988,1175,1568].forEach(function(f,i){tone(f,.3,"triangle",i*.09,.15)});sndRichChord([784,988,1175,1568],.4)}
+function sndRare(rar){if(rar<3)return;noiseBurst(.35,0,.035,6200);[1568,2093,2637,3136].forEach(function(f,i){tone(f,.34,"sine",.08+i*.09,.055)});if(rar>=4)tone(1047,.9,"sine",.05,.07)}
 var musicTimer=null,musicStep=0;
 var musicDuckUntil=0;
 function noiseBurst(dur,delay,vol,filterFreq){
@@ -743,7 +817,7 @@ function noiseBurst(dur,delay,vol,filterFreq){
  var src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
  src.buffer=buf;f.type="bandpass";f.frequency.value=filterFreq||1800;f.Q.value=.8;
  g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- src.connect(f);f.connect(g);g.connect(ctx.destination);src.start(t);
+ src.connect(f);f.connect(g);g.connect(audioOut(ctx));src.start(t);
 }
 function playMusicNote(){
  if(!S.music||!S.sound||document.hidden)return;
@@ -763,6 +837,8 @@ function playMusicNote(){
  if(step%4===2)noiseBurst(.045,0,.018*duck,5200);
  if(step===4||step===12)noiseBurst(.09,0,.026*duck,1700);
  if(step%8===0)tone(1568,.18,"sine",.02,.012*duck);
+ if(step===6||step===14)tone(chords[bar][2]*2,.42,"sine",.015,.018*duck);
+ if(step===10)tone(bass[bar]*3,.36,"triangle",0,.022*duck);
 }
 function setMusic(on){
  S.music=on;
@@ -813,8 +889,9 @@ function checkGoals(){
  while(S.goalIndex<GOALS.length&&GOALS[S.goalIndex].check()){
   var g=GOALS[S.goalIndex];S.goalIndex++;advanced=true;
   S.stars+=g.reward;S.totalEarned+=g.reward;
-  toast("🎯 もくひょう クリア！<br>⭐+"+g.reward+" ゲット！");
-  confetti(30);sndLevel();
+   toast("🎯 もくひょう クリア！<br>⭐+"+g.reward+" ゲット！");
+   confetti(42);sndGoal();
+   var goalEl=document.querySelector(".goal");if(goalEl){goalEl.classList.remove("celebrate");void goalEl.offsetWidth;goalEl.classList.add("celebrate");celebrate(goalEl,2,"もくひょう クリア！")}
  }
  if(advanced)renderHud(true);
  renderGoal();saveGame();
@@ -847,14 +924,75 @@ function renderIsland(){
  ids.sort(function(a,b){return S.owned[b].level-S.owned[a].level});
  ids.slice(0,SLOTS.length).forEach(function(id,i){
   var a=byId(id),o=S.owned[id],btn=document.createElement("button");
-  btn.className="animal";btn.setAttribute("aria-label",a.name);
-  btn.style.left=SLOTS[i][0]+"%";btn.style.bottom=SLOTS[i][1]+"px";
+  btn.className="animal";btn.setAttribute("aria-label",a.name);btn.dataset.animalId=id;
   btn.style.fontSize='0px';
-  btn.style.animationDelay=(i*0.23)+"s";
   btn.innerHTML=animalSVG(a,Math.min(72,48+o.level*4+(a.rar-1)*4))+(o.level>1?'<span class="lv">Lv'+o.level+"</span>":"");
   btn.addEventListener("click",function(ev){tapAnimal(id,btn,ev)});
   box.appendChild(btn);
+  initWalker(id,btn,i);
  });
+ startIslandWalkers();
+}
+var islandWalkers={},walkRaf=0,walkLast=0;
+var reducedMotion=false;try{reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+function landRange(x){
+ var center=1-Math.min(1,Math.abs(x-47)/47);
+ return {min:40+center*18,max:92+center*62};
+}
+function randomLandPoint(){
+ var x=7+Math.random()*79,r=landRange(x);
+ return {x:x,y:r.min+Math.random()*(r.max-r.min)};
+}
+function placeWalker(w){
+ var island=document.getElementById("island");if(!island||!w.el)return;
+ var width=island.clientWidth||360,size=w.el.offsetWidth||64;
+ var px=(w.x/100)*width-size/2;
+ var tr="translate3d("+px.toFixed(1)+"px,"+(-w.y).toFixed(1)+"px,0)";
+ w.el.style.transform=tr;w.el.style.setProperty("--walk-transform",tr);
+ w.el.style.zIndex=String(20+Math.round(170-w.y));
+}
+function initWalker(id,btn,index){
+ var w=islandWalkers[id];
+ if(!w){var slot=SLOTS[index%SLOTS.length];w={x:slot[0],y:slot[1],tx:slot[0],ty:slot[1],wait:Math.random()*2.2,walk:0,face:1,happyUntil:0};islandWalkers[id]=w}
+ w.el=btn;w.index=index;
+ if(w.face<0)btn.classList.add("face-left");
+ placeWalker(w);
+}
+function startIslandWalkers(){
+ if(walkRaf||reducedMotion)return;
+ walkLast=performance.now();
+ var step=function(now){
+  walkRaf=requestAnimationFrame(step);
+  var dt=Math.min(.05,(now-walkLast)/1000);walkLast=now;
+  if(document.hidden)return;
+  var island=document.getElementById("island");if(!island)return;
+  var rect=island.getBoundingClientRect();
+  if(rect.bottom<0||rect.top>window.innerHeight)return;
+  var active=0;
+  for(var id in islandWalkers){
+   var w=islandWalkers[id];
+   if(!w.el||!document.body.contains(w.el))continue;
+   active++;
+   if(now<w.happyUntil){w.el.classList.remove("walking");continue}
+   if(w.wait>0){w.wait-=dt;w.el.classList.remove("walking");continue}
+   var dx=w.tx-w.x,dy=w.ty-w.y,dist=Math.hypot(dx*3.4,dy);
+   if(dist<3){
+    w.el.classList.remove("walking");
+    if(Math.random()<.18){w.el.classList.add("happy");w.happyUntil=now+650;
+      setTimeout((function(el){return function(){el.classList.remove("happy")}})(w.el),680);
+      floatText("💛",Math.max(4,w.x-2),w.y+76);}
+    w.wait=1.1+Math.random()*3.2;
+    var p=randomLandPoint();w.tx=p.x;w.ty=p.y;continue;
+   }
+   var speed=active>8?15:19; // px-like units per second: slow enough for age 5
+   var move=Math.min(dist,speed*dt);
+   w.x+=(dx*3.4/dist)*move/3.4;w.y+=(dy/dist)*move;
+   var range=landRange(w.x);w.x=Math.max(6,Math.min(87,w.x));w.y=Math.max(range.min,Math.min(range.max,w.y));
+   if(Math.abs(dx)>.4){w.face=dx<0?-1:1;w.el.classList.toggle("face-left",w.face<0)}
+   w.el.classList.add("walking");placeWalker(w);
+  }
+ };
+ walkRaf=requestAnimationFrame(step);
 }
 function tapAnimal(id,btn){
  var a=byId(id);S.selected=id;
@@ -863,16 +1001,18 @@ function tapAnimal(id,btn){
  var xPct=((rect.left+rect.width/2-isl.left)/isl.width)*100;
  var yPx=isl.bottom-rect.top+6;
  var bubble=document.createElement("div");bubble.className="bubble";
- bubble.textContent=a.name+"！";burstAt(btn,10);
+ bubble.textContent=a.name+"！";burstAt(btn,12);flyStars(btn,5);
+ var walker=islandWalkers[id];if(walker){walker.wait=Math.max(walker.wait,1.25);walker.happyUntil=performance.now()+650}
+ btn.classList.remove("happy");void btn.offsetWidth;btn.classList.add("happy");setTimeout(function(){btn.classList.remove("happy")},680);
  bubble.style.left=xPct+"%";bubble.style.bottom=yPx+"px";
  document.getElementById("islandFx").appendChild(bubble);
  setTimeout(function(){bubble.remove()},1300);
  if(now-last>2500){
-  S.tapCooldown[id]=now;addStars(1,true);sndPop();
+  S.tapCooldown[id]=now;addStars(1,true);sndAnimal();
   floatText("💛 ⭐+1",Math.max(4,xPct-4),yPx+18);
   checkGoals();
  }else{
-  floatText("💛",Math.max(4,xPct-2),yPx+18);sndPop();
+  floatText("💛",Math.max(4,xPct-2),yPx+18);sndAnimal();
  }
  if(S.tab==="friends")renderPanel();
 }
@@ -1032,7 +1172,7 @@ function claimMission(btn){
  var m=currentMission();if(!m)return;
  if(m.value()<m.target){sndPop();toast(m.icon+" あと "+(m.target-m.value())+" で クリア！");return}
  S.missionIndex++;S.keys+=m.key;addStars(m.reward,true);
- sndFanfare(3);confetti(80);burstAt(btn,30);
+ sndMission();confetti(85);btn.classList.add("pop");celebrate(btn,3,"ミッション クリア！");
  toast("🎉 ミッション クリア！<br>⭐+"+m.reward+(m.key?"　🗝️+"+m.key:""));
  renderHud(true);saveGame();renderPanel();
 }
@@ -1049,7 +1189,7 @@ function openTreasure(btn){
    msg="🧰 "+byId(id).name+" が げんきに なった！"}
   else{addStars(40,true);msg="🧰 たからばこから ⭐+40！"}
  }
- sndFanfare(3);confetti(70);burstAt(btn,28);toast(msg);
+ sndTreasure();confetti(80);btn.classList.add("pop");celebrate(btn,3,"たからばこ！");toast(msg);
  renderHud(true);renderIsland();saveGame();checkGoals();renderPanel();
 }
 function chooseEgg(hab,btn){
@@ -1090,7 +1230,7 @@ function answer(btn){
   S.correct++;S.streak=(S.streak||0)+1;
   if(S.streak%3===0){addStars(10,true);setTimeout(function(){toast("🔥 3れんぞく せいかい！<br>⭐+10 ボーナス！")},350)}
   if(S.correct%4===0){S.keys++;setTimeout(function(){toast("🗝️ かぎを みつけた！<br>たからばこを あけられるよ")},350)}
-  sndGood();confetti(26);addStars(5,true);saveGame();
+  sndGood();confetti(30);burstAt(btn,18);flyStars(btn,6);addStars(5,true);saveGame();
   fb.textContent="🎉 せいかい！ ⭐+5 ゲット！";fb.className="feedback good";
   panel.querySelectorAll(".ans").forEach(function(b){b.style.pointerEvents="none"});
   var rb=document.getElementById("backBtn"),rd=document.getElementById("readBtn");
@@ -1143,8 +1283,8 @@ function hatchNow(){
  S.selected=a.id;S.rescues++;S.sinceRare=a.rar>=2?0:S.sinceRare+1;S.lastHatch={id:a.id,isNew:isNew};
  S.pending=null;S.mode="reveal";
  if(S.rescues%3===0)S.keys++;
- sndFanfare(a.rar);confetti(a.rar>=4?130:a.rar===3?90:a.rar===2?60:40);saveGame();
- renderHud();renderIsland();renderPanel();checkGoals();setTimeout(function(){burstAt(document.querySelector(".biganimal"),a.rar>=3?34:22)},60);
+ sndFanfare(a.rar);sndRare(a.rar);confetti(a.rar>=4?135:a.rar===3?95:a.rar===2?62:42);saveGame();
+ renderHud();renderIsland();renderPanel();checkGoals();setTimeout(function(){var big=document.querySelector(".biganimal");celebrate(big,Math.max(2,a.rar),a.rar>=4?"でんせつ！":a.rar===3?"すごい レア！":a.rar===2?"レア！":"うまれた！")},70);
  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderReveal(){
@@ -1258,7 +1398,7 @@ function feed(food,btn){
   h.style.animationDelay=(i*0.09)+"s";hearts.appendChild(h);
   (function(el){setTimeout(function(){el.remove()},1800)})(h)}}
  if(leveled){
-  sndLevel();confetti(50);burstAt(document.getElementById("friendFace"),22);
+  sndLevel();confetti(62);celebrate(document.getElementById("friendFace"),3,"レベルアップ！");
   var face=document.getElementById("friendFace");
   if(face)face.classList.add("levelup");
   toast("🎉 "+a.emoji+" "+a.name+" が レベル"+o.level+"に なった！<br>ほしを もっと あつめるよ⭐");
@@ -1292,11 +1432,12 @@ function renderZukan(){
 document.getElementById("soundBtn").addEventListener("click",function(){
  S.sound=!S.sound;this.textContent=S.sound?"🔊":"🔇";
  this.setAttribute("aria-label",S.sound?"おとを けす":"おとを つける");
- if(S.sound)sndPop();else if("speechSynthesis" in window)speechSynthesis.cancel();
+ if(S.sound){sndPop();if(S.music)setMusic(true)}else{if("speechSynthesis" in window)speechSynthesis.cancel();clearInterval(musicTimer)}
  saveGame();toast(S.sound?"🔊 おと ON":"🔇 おと OFF");
 });
 document.getElementById("musicBtn").addEventListener("click",function(){
- setMusic(!S.music);toast(S.music?"🎶 おんがく ON":"🎵 おんがく OFF");
+ if(!S.music&&!S.sound){S.sound=true;document.getElementById("soundBtn").textContent="🔊"}
+ setMusic(!S.music);if(S.music)sndPop();toast(S.music?"🎶 おんがく ON":"🎵 おんがく OFF");
 });
 var modal=document.getElementById("resetModal");
 document.getElementById("resetBtn").addEventListener("click",function(){
