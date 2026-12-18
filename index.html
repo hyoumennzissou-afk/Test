@@ -345,6 +345,10 @@
   .parent-note{margin:12px 2px 0;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.78);color:#52648c;font-size:13px;font-weight:800;line-height:1.65;text-align:center}
   .reveal.rare3 .biganimal,.reveal.rare4 .biganimal{animation:pop .65s cubic-bezier(.2,1.6,.4,1),rarepulse 1.4s ease-in-out .65s infinite}
   @keyframes rarepulse{50%{transform:scale(1.06) rotate(1deg)}}
+  .mission{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px;border-radius:22px;text-align:left;color:#24324a;background:linear-gradient(180deg,#e8fbff,#bfeaff);border:3px solid #fff;box-shadow:0 6px 0 rgba(18,105,150,.22)}
+  .mission:active{transform:translateY(3px)} .mission .micon{font-size:40px}.mission b{font-size:18px;display:block}.mission span{font-weight:800;color:#52648c}
+  .island.night{background:linear-gradient(180deg,#1d2f52 0%,#355070 42%,#6fdcff 56%,#087db4 78%,#064e73 100%)}
+  .island.night .sun{background:radial-gradient(circle at 38% 34%,#fff,#ffeeb0 55%,#ffd93d);box-shadow:0 0 30px 10px rgba(255,238,176,.55)}
   @keyframes shellfly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
 </style>
 </head>
@@ -481,14 +485,14 @@ function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
   rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
-  keys:0,chests:0,correct:0,playSeconds:0};
+  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0};
 }
 var SAVE_KEY="tamago-rescue-save-v1";
 function saveGame(){
  try{
   var data={stars:S.stars,sound:S.sound,owned:S.owned,selected:S.selected,
    rescues:S.rescues,fed:S.fed,totalEarned:S.totalEarned,goalIndex:S.goalIndex,
-   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds};
+   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(e){}
 }
@@ -523,6 +527,17 @@ var GOALS=[
  {text:"でんせつ🌈を みつけよう",reward:60,check:function(){return anyRarity(4)}},
  {text:"ずかんを コンプリートしよう！",reward:100,check:function(){return uniqueCount()>=ANIMALS.length}}
 ];
+var MISSIONS=[
+ {icon:"🎯",text:"もんだいに 3かい せいかい",target:3,reward:20,key:0,value:function(){return S.correct}},
+ {icon:"🥚",text:"たまごを 2こ たすける",target:2,reward:25,key:1,value:function(){return S.rescues}},
+ {icon:"🍎",text:"ごはんを 3かい あげる",target:3,reward:25,key:0,value:function(){return S.fed}},
+ {icon:"📖",text:"ずかんを 4しゅるい あつめる",target:4,reward:35,key:1,value:function(){return uniqueCount()}},
+ {icon:"🎯",text:"もんだいに 10かい せいかい",target:10,reward:45,key:1,value:function(){return S.correct}},
+ {icon:"🥚",text:"たまごを 6こ たすける",target:6,reward:55,key:1,value:function(){return S.rescues}},
+ {icon:"🍎",text:"ごはんを 10かい あげる",target:10,reward:55,key:1,value:function(){return S.fed}},
+ {icon:"📖",text:"ずかんを 10しゅるい あつめる",target:10,reward:80,key:2,value:function(){return uniqueCount()}}
+];
+function currentMission(){return S.missionIndex<MISSIONS.length?MISSIONS[S.missionIndex]:null}
 function uniqueCount(){return Object.keys(S.owned).length}
 function totalFriends(){var n=0;for(var k in S.owned)n+=S.owned[k].count;return n}
 function anyLevel(lv){for(var k in S.owned)if(S.owned[k].level>=lv)return true;return false}
@@ -883,8 +898,11 @@ function renderHome(){
    +'<span class="ehint">'+e.hint+'</span>'
    +'<span class="price">⭐'+e.price+"</span></button>";
  }).join("");
+ var mission=currentMission(),missionHtml="";
+ if(mission){var mv=Math.min(mission.value(),mission.target),done=mv>=mission.target;
+  missionHtml='<button class="mission" id="missionBtn"><span class="micon">'+mission.icon+'</span><span><b>'+(done?"ミッション クリア！ タップで ごほうび":"ミッション："+mission.text)+'</b><span>'+mv+' / '+mission.target+'　ごほうび ⭐'+mission.reward+(mission.key?" + 🗝️"+mission.key:"")+'</span></span></button>'}
  var treasure=S.keys>0?'<button class="treasure" id="treasureBtn"><span class="ticon">🧰</span><span><b>たからばこが あるよ！</b><span>かぎ🗝️'+S.keys+'こで あけられるよ</span></span></button>':"";
- panel.innerHTML="<h2>🥚 たまごを たすけよう！</h2>"+treasure
+ panel.innerHTML="<h2>🥚 たまごを たすけよう！</h2>"+missionHtml+treasure
   +'<p class="lead">すきな たまごを えらんでね。もんだいに こたえると、なかまが うまれるよ。なにが でるかは おたのしみ！</p>'
   +'<div class="eggs">'+cards+"</div>"
   +'<p class="note">もんだいに せいかいすると ⭐+5 もらえるよ🎉</p>';
@@ -893,6 +911,16 @@ function renderHome(){
  });
  var tb=document.getElementById("treasureBtn");
  if(tb)tb.addEventListener("click",function(){openTreasure(tb)});
+ var mb=document.getElementById("missionBtn");
+ if(mb)mb.addEventListener("click",function(){claimMission(mb)});
+}
+function claimMission(btn){
+ var m=currentMission();if(!m)return;
+ if(m.value()<m.target){sndPop();toast(m.icon+" あと "+(m.target-m.value())+" で クリア！");return}
+ S.missionIndex++;S.keys+=m.key;addStars(m.reward,true);
+ sndFanfare(3);confetti(80);burstAt(btn,30);
+ toast("🎉 ミッション クリア！<br>⭐+"+m.reward+(m.key?"　🗝️+"+m.key:""));
+ renderHud(true);saveGame();renderPanel();
 }
 function openTreasure(btn){
  if(S.keys<=0)return;
@@ -980,7 +1008,9 @@ function renderHatch(){
  });
 }
 function rollAnimal(hab){
- var odds=EGGS[hab].odds,r=rand(100),rar=1,acc=0;
+ var odds=EGGS[hab].odds.slice();
+ if(S.sinceRare>=6){odds=[Math.max(10,odds[0]-35),odds[1]+15,odds[2]+14,odds[3]+6]}
+ var r=rand(100),rar=1,acc=0;
  for(var i=0;i<4;i++){acc+=odds[i];if(r<acc){rar=i+1;break}}
  var pool=ANIMALS.filter(function(a){return a.hab===hab&&a.rar===rar});
  var fresh=pool.filter(function(a){return !S.owned[a.id]});
@@ -992,7 +1022,7 @@ function hatchNow(){
  var isNew=!S.owned[a.id];
  if(isNew)S.owned[a.id]={level:1,xp:0,count:1};
  else{S.owned[a.id].count++;addStars(10,true)}
- S.selected=a.id;S.rescues++;S.lastHatch={id:a.id,isNew:isNew};
+ S.selected=a.id;S.rescues++;S.sinceRare=a.rar>=2?0:S.sinceRare+1;S.lastHatch={id:a.id,isNew:isNew};
  S.pending=null;S.mode="reveal";
  if(S.rescues%3===0)S.keys++;
  sndFanfare(a.rar);confetti(a.rar>=4?130:a.rar===3?90:a.rar===2?60:40);saveGame();
@@ -1065,7 +1095,9 @@ function feed(food,btn){
   sndTry();toast("⭐ ほしが たりないよ。<br>なかまが あつめてくれるよ");return;
  }
  S.stars-=food.cost;S.fed++;renderHud(true);
- o.xp+=food.xp;sndPop();tone(880,.16,"triangle",.08,.14);
+ var favorite=(a.hab==="forest"&&food.name==="りんご")||(a.hab==="sea"&&food.name==="いちご")||(a.hab==="sky"&&food.name==="けーき");
+ o.xp+=favorite?Math.round(food.xp*1.5):food.xp;
+ if(favorite)setTimeout(function(){toast("💛 だいすきな ごはん！<br>けいけんち アップ！")},250);sndPop();tone(880,.16,"triangle",.08,.14);
  var leveled=false;
  while(o.xp>=xpNeed(o.level)){o.xp-=xpNeed(o.level);o.level++;leveled=true}
  renderPanel();renderIsland();
@@ -1131,6 +1163,8 @@ modal.addEventListener("click",function(ev){if(ev.target===modal)modal.classList
 
 /* 初期表示 */
 document.getElementById("soundBtn").textContent=S.sound?"🔊":"🔇";
+var hourNow=new Date().getHours();
+if(hourNow>=18||hourNow<6)document.getElementById("island").classList.add("night");
 setInterval(function(){if(!document.hidden){S.playSeconds+=10;saveGame()}},10000);
 renderHud();renderGoal();renderIsland();renderPanel();
 </script>
