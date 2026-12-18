@@ -432,7 +432,7 @@
 
   <main class="panel" id="panel"></main>
   <p class="note">なかまは ほしを あつめてくれるよ。しまの なかまを タップすると よろこぶよ💛</p>
-  <p class="parent-note">保護者の方へ：進行はこの端末に保存されます。音は右上の🔊、音楽は🎵、最初からは↺で確認してから戻せます。5〜10分を目安に休憩をはさんでください。</p>
+  <p class="parent-note">保護者の方へ：進行はこの端末に保存されます。音は右上の🔊、音楽は🎵、最初からは↺で確認してから戻せます。5〜10分を目安に休憩をはさんでください。<span id="playTimeNote"></span></p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -505,7 +505,7 @@ function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
   rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
-  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:false,lastAdventure:0};
+  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:false,lastAdventure:0,streak:0};
 }
 var SAVE_KEY="tamago-rescue-save-v1";
 function saveGame(){
@@ -513,7 +513,7 @@ function saveGame(){
   var data={stars:S.stars,sound:S.sound,owned:S.owned,selected:S.selected,
    rescues:S.rescues,fed:S.fed,totalEarned:S.totalEarned,goalIndex:S.goalIndex,
    keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex,adventures:S.adventures,shells:S.shells,music:S.music,
-   pending:S.pending,mode:S.mode,cracks:S.cracks,lastHatch:S.lastHatch,lastAdventure:S.lastAdventure||0};
+   pending:S.pending,mode:S.mode,cracks:S.cracks,lastHatch:S.lastHatch,lastAdventure:S.lastAdventure||0,streak:S.streak||0};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(e){}
 }
@@ -1029,7 +1029,8 @@ function renderChallenge(){
 function answer(btn){
  var q=S.question,fb=document.getElementById("feedback");
  if(btn.getAttribute("data-ans")===String(q.answer)){
-  S.correct++;
+  S.correct++;S.streak=(S.streak||0)+1;
+  if(S.streak%3===0){addStars(10,true);setTimeout(function(){toast("🔥 3れんぞく せいかい！<br>⭐+10 ボーナス！")},350)}
   if(S.correct%4===0){S.keys++;setTimeout(function(){toast("🗝️ かぎを みつけた！<br>たからばこを あけられるよ")},350)}
   sndGood();confetti(26);addStars(5,true);saveGame();
   fb.textContent="🎉 せいかい！ ⭐+5 ゲット！";fb.className="feedback good";
@@ -1039,7 +1040,7 @@ function answer(btn){
   setTimeout(function(){if(S.mode!=="challenge"||!S.pending)return;S.mode="hatch";S.cracks=0;saveGame();renderPanel();
    panel.scrollIntoView({behavior:"smooth",block:"nearest"})},950);
  }else{
-  S.wrong++;sndTry();btn.classList.add("wrong");
+  S.wrong++;S.streak=0;saveGame();sndTry();btn.classList.add("wrong");
   fb.textContent="おしい！ "+q.hint;fb.className="feedback try";
   if(S.wrong>=2){
    panel.querySelectorAll(".ans").forEach(function(b){
@@ -1221,7 +1222,7 @@ function renderZukan(){
   +(n===ANIMALS.length?" 🏆 コンプリート！ すごい！！":" あと "+(ANIMALS.length-n)+"しゅるい！")+"</p>"
   +'<div class="progress"><div style="width:'+pct+'%"></div></div>'
   +'<div class="zukan">'+cards+"</div>"
-  +'<p class="note">🌈 でんせつは とっても でにくいよ。そらの たまごが チャンス！</p>';
+  +'<p class="note">'+(n<3?"あと "+(3-n)+"しゅるいで ⛲ふんすいが でるよ":n<5?"あと "+(5-n)+"しゅるいで 🏠おうちが でるよ":n<8?"あと "+(8-n)+"しゅるいで 🎈ききゅうが でるよ":n<10?"あと "+(10-n)+"しゅるいで 🚢ふねが でるよ":n<13?"あと "+(13-n)+"しゅるいで 🏰おしろが でるよ":n<16?"あと "+(16-n)+"しゅるいで 🌈にじが でるよ":n<18?"あと "+(18-n)+"しゅるいで 👑おうかんが でるよ":"🌈 でんせつは とっても でにくいよ。そらの たまごが チャンス！")+'</p>';
  panel.querySelectorAll("[data-z]").forEach(function(b){
   b.addEventListener("click",function(){
    S.selected=b.getAttribute("data-z");S.tab="friends";sndPop();saveGame();renderPanel();
@@ -1266,7 +1267,9 @@ document.addEventListener("pointerdown",function onceMusic(){
 });
 var hourNow=new Date().getHours();
 if(hourNow>=18||hourNow<6)document.getElementById("island").classList.add("night");
-setInterval(function(){if(!document.hidden){S.playSeconds+=10;saveGame()}},10000);
+function renderPlayTime(){var el=document.getElementById("playTimeNote");if(el&&S.playSeconds>=60)el.textContent=" この端末では約"+Math.floor(S.playSeconds/60)+"分あそんでいます。"}
+renderPlayTime();
+setInterval(function(){if(!document.hidden){S.playSeconds+=10;saveGame();renderPlayTime()}},10000);
 renderHud();renderGoal();renderIsland();renderPanel();
 </script>
 </body>
