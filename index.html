@@ -423,6 +423,49 @@
      .celebrate-shake,.celebrate-shake-big,.goal.celebrate,.treasure.pop,.mission.pop{animation:none}
      .animal .monster{transition:none}
    }
+
+  /* ===== Living island animals: state animation ===== */
+  .animal{--face:1;overflow:visible;transform-origin:50% 100%}
+  .animal.face-left{--face:-1}
+  .animal-shadow{position:absolute;left:17%;right:17%;bottom:1px;height:11px;border-radius:50%;z-index:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(25,55,35,.34),rgba(25,55,35,.12) 58%,transparent 72%);transform-origin:center}
+  .animal-body{position:relative;z-index:1;display:block;transform-origin:50% 94%;will-change:transform}
+  .animal .monster{animation:none!important}
+  .animal .monster::after{display:none}
+  .animal .lv{z-index:3}
+  .animal-zzz{position:absolute;right:-7px;top:-13px;z-index:4;pointer-events:none;font-size:15px;font-weight:900;letter-spacing:-2px;
+    color:#eaf6ff;text-shadow:0 2px 5px rgba(35,70,110,.55);opacity:0;transform:translateY(4px) rotate(8deg)}
+  .animal.idle .animal-body{animation:animal-breathe 2.9s ease-in-out infinite}
+  .animal.idle .animal-shadow{animation:shadow-breathe 2.9s ease-in-out infinite}
+  @keyframes animal-breathe{0%,100%{transform:scaleX(var(--face)) translateY(0) scale(1,1)}50%{transform:scaleX(var(--face)) translateY(-1.5%) scale(.992,1.018)}}
+  @keyframes shadow-breathe{50%{transform:scaleX(.94);opacity:.82}}
+  .animal.walking .animal-body{animation:animal-walk .52s cubic-bezier(.45,0,.55,1) infinite}
+  .animal.walking .animal-shadow{animation:shadow-walk .52s ease-in-out infinite}
+  @keyframes animal-walk{
+    0%,100%{transform:scaleX(var(--face)) translateY(0) rotate(-2.2deg) scale(1.035,.935)}
+    25%{transform:scaleX(var(--face)) translateY(-6.5%) rotate(.8deg) scale(.975,1.045)}
+    50%{transform:scaleX(var(--face)) translateY(-1%) rotate(2.4deg) scale(1.025,.955)}
+    75%{transform:scaleX(var(--face)) translateY(-7.5%) rotate(-.8deg) scale(.97,1.05)}}
+  @keyframes shadow-walk{0%,50%,100%{transform:scaleX(1.08);opacity:1}25%,75%{transform:scaleX(.78);opacity:.62}}
+  .animal.walking::before,.animal.walking::after{content:"";position:absolute;bottom:3px;width:13px;height:6px;border-radius:50%;z-index:0;
+    background:rgba(255,244,190,.72);filter:blur(1px);pointer-events:none;animation:foot-dust .52s ease-out infinite}
+  .animal.walking::before{left:18%}.animal.walking::after{right:18%;animation-delay:.26s}
+  @keyframes foot-dust{0%{opacity:0;transform:translate(0,0) scale(.55)}35%{opacity:.75}100%{opacity:0;transform:translate(calc(var(--face)*-9px),-5px) scale(1.45)}}
+  .animal.turning .animal-body{animation:animal-turn .44s ease-in-out both}
+  @keyframes animal-turn{0%{transform:scaleX(var(--face)) translateY(0) scale(1,1)}45%{transform:scaleX(calc(var(--face)*.16)) translateY(-4%) rotate(-3deg) scale(1,1.04)}100%{transform:scaleX(calc(var(--face)*-.92)) translateY(0) scale(1,.98)}}
+  .animal.sleeping .animal-body{animation:animal-sleep 3.6s ease-in-out infinite}
+  .animal.sleeping .monster{filter:saturate(.72) brightness(.9) drop-shadow(0 6px 4px rgba(36,50,74,.24))}
+  .animal.sleeping .animal-shadow{transform:scaleX(1.12);opacity:.9}
+  .animal.sleeping .animal-zzz{opacity:1;animation:zzz-float 2.5s ease-in-out infinite}
+  @keyframes animal-sleep{0%,100%{transform:scaleX(var(--face)) translateY(3.5%) rotate(-7deg) scale(1.015,.9)}50%{transform:scaleX(var(--face)) translateY(2.4%) rotate(-6deg) scale(1.03,.925)}}
+  @keyframes zzz-float{0%,100%{transform:translateY(3px) rotate(7deg) scale(.92);opacity:.55}50%{transform:translateY(-5px) rotate(12deg) scale(1.08);opacity:1}}
+  .animal.waking .animal-body{animation:animal-wake .78s cubic-bezier(.2,1.45,.35,1) both}
+  @keyframes animal-wake{0%{transform:scaleX(var(--face)) translateY(3.5%) rotate(-7deg) scale(1.015,.9)}45%{transform:scaleX(var(--face)) translateY(-5%) rotate(2deg) scale(.94,1.1)}75%{transform:scaleX(var(--face)) translateY(1%) rotate(-2deg) scale(1.04,.95)}100%{transform:scaleX(var(--face)) translateY(0) scale(1,1)}}
+  .animal.happy .animal-body{animation:animal-happy .66s cubic-bezier(.2,1.7,.4,1) both}
+  .animal.happy .animal-shadow{animation:shadow-happy .66s ease-out both}
+  @keyframes animal-happy{35%{transform:scaleX(var(--face)) translateY(-24%) rotate(-5deg) scale(1.07,.95)}68%{transform:scaleX(var(--face)) translateY(2%) rotate(4deg) scale(.95,1.08)}100%{transform:scaleX(var(--face)) translateY(0) scale(1,1)}}
+  @keyframes shadow-happy{35%{transform:scaleX(.68);opacity:.55}68%,100%{transform:scaleX(1.05);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.animal-body,.animal-shadow,.animal-zzz{animation:none!important}.animal.walking::before,.animal.walking::after{display:none}}
 </style>
 </head>
 <body>
@@ -926,7 +969,7 @@ function renderIsland(){
   var a=byId(id),o=S.owned[id],btn=document.createElement("button");
   btn.className="animal";btn.setAttribute("aria-label",a.name);btn.dataset.animalId=id;
   btn.style.fontSize='0px';
-  btn.innerHTML=animalSVG(a,Math.min(72,48+o.level*4+(a.rar-1)*4))+(o.level>1?'<span class="lv">Lv'+o.level+"</span>":"");
+  btn.innerHTML='<span class="animal-shadow"></span><span class="animal-body">'+animalSVG(a,Math.min(72,48+o.level*4+(a.rar-1)*4))+'</span><span class="animal-zzz">Zzz</span>'+(o.level>1?'<span class="lv">Lv'+o.level+"</span>":"");
   btn.addEventListener("click",function(ev){tapAnimal(id,btn,ev)});
   box.appendChild(btn);
   initWalker(id,btn,i);
@@ -947,15 +990,30 @@ function placeWalker(w){
  var island=document.getElementById("island");if(!island||!w.el)return;
  var width=island.clientWidth||360,size=w.el.offsetWidth||64;
  var px=(w.x/100)*width-size/2;
- var tr="translate3d("+px.toFixed(1)+"px,"+(-w.y).toFixed(1)+"px,0)";
+ var depth=Math.max(.82,Math.min(1.05,1.045-(w.y-40)*.0018));
+ var tr="translate3d("+px.toFixed(1)+"px,"+(-w.y).toFixed(1)+"px,0) scale("+depth.toFixed(3)+")";
  w.el.style.transform=tr;w.el.style.setProperty("--walk-transform",tr);
  w.el.style.zIndex=String(20+Math.round(170-w.y));
 }
+function setAnimalState(w,state,seconds){
+ w.state=state;w.stateUntil=performance.now()+seconds*1000;
+ if(w.el){w.el.classList.remove("idle","walking","turning","sleeping","waking","happy");w.el.classList.add(state)}
+}
+function chooseAnimalAction(w){
+ var hour=new Date().getHours(),night=(hour>=18||hour<6);
+ if(Math.random()<(night?.34:.15)){w.speed=0;setAnimalState(w,"sleeping",4.5+Math.random()*4.5);return}
+ var p=randomLandPoint();w.tx=p.x;w.ty=p.y;
+ var desired=(w.tx<w.x-.7)?-1:(w.tx>w.x+.7)?1:w.face;
+ if(desired!==w.face){w.pendingFace=desired;setAnimalState(w,"turning",.44)}
+ else setAnimalState(w,"walking",30);
+}
 function initWalker(id,btn,index){
  var w=islandWalkers[id];
- if(!w){var slot=SLOTS[index%SLOTS.length];w={x:slot[0],y:slot[1],tx:slot[0],ty:slot[1],wait:Math.random()*2.2,walk:0,face:1,happyUntil:0};islandWalkers[id]=w}
+ if(!w){var slot=SLOTS[index%SLOTS.length];w={x:slot[0],y:slot[1],tx:slot[0],ty:slot[1],wait:0,face:Math.random()<.5?-1:1,pendingFace:1,speed:0,state:"idle",stateUntil:performance.now()+600+Math.random()*2200,happyUntil:0};islandWalkers[id]=w}
+ if(!w.state){w.state="idle";w.stateUntil=performance.now()+1000;w.speed=0;w.pendingFace=w.face||1}
  w.el=btn;w.index=index;
- if(w.face<0)btn.classList.add("face-left");
+ btn.classList.toggle("face-left",w.face<0);
+ btn.classList.remove("idle","walking","turning","sleeping","waking","happy");btn.classList.add(w.state);
  placeWalker(w);
 }
 function startIslandWalkers(){
@@ -973,23 +1031,28 @@ function startIslandWalkers(){
    var w=islandWalkers[id];
    if(!w.el||!document.body.contains(w.el))continue;
    active++;
-   if(now<w.happyUntil){w.el.classList.remove("walking");continue}
-   if(w.wait>0){w.wait-=dt;w.el.classList.remove("walking");continue}
+   if(now<w.happyUntil){if(w.state!=="happy")setAnimalState(w,"happy",Math.max(.1,(w.happyUntil-now)/1000));continue}
+   if(w.state==="happy"){setAnimalState(w,"idle",.8+Math.random()*1.4);continue}
+   if(now>=w.stateUntil){
+    if(w.state==="turning"){w.face=w.pendingFace;w.el.classList.toggle("face-left",w.face<0);setAnimalState(w,"walking",30)}
+    else if(w.state==="sleeping"){setAnimalState(w,"waking",.78);continue}
+    else if(w.state==="waking"||w.state==="idle"){chooseAnimalAction(w);continue}
+    else if(w.state==="walking"){setAnimalState(w,"idle",1+Math.random()*2.2);continue}
+   }
+   if(w.state!=="walking"){w.speed=Math.max(0,(w.speed||0)-34*dt);continue}
    var dx=w.tx-w.x,dy=w.ty-w.y,dist=Math.hypot(dx*3.4,dy);
    if(dist<3){
-    w.el.classList.remove("walking");
-    if(Math.random()<.18){w.el.classList.add("happy");w.happyUntil=now+650;
-      setTimeout((function(el){return function(){el.classList.remove("happy")}})(w.el),680);
-      floatText("💛",Math.max(4,w.x-2),w.y+76);}
-    w.wait=1.1+Math.random()*3.2;
-    var p=randomLandPoint();w.tx=p.x;w.ty=p.y;continue;
+    w.speed=0;
+    if(Math.random()<.16){w.happyUntil=now+660;setAnimalState(w,"happy",.66);floatText("💛",Math.max(4,w.x-2),w.y+76)}
+    else setAnimalState(w,"idle",1.1+Math.random()*3.1);
+    continue;
    }
-   var speed=active>8?15:19; // px-like units per second: slow enough for age 5
-   var move=Math.min(dist,speed*dt);
+   var maxSpeed=(active>8?13.5:17.5)*(dist<14?.45+.55*(dist/14):1);
+   w.speed=Math.min(maxSpeed,(w.speed||0)+26*dt);
+   var move=Math.min(dist,w.speed*dt);
    w.x+=(dx*3.4/dist)*move/3.4;w.y+=(dy/dist)*move;
    var range=landRange(w.x);w.x=Math.max(6,Math.min(87,w.x));w.y=Math.max(range.min,Math.min(range.max,w.y));
-   if(Math.abs(dx)>.4){w.face=dx<0?-1:1;w.el.classList.toggle("face-left",w.face<0)}
-   w.el.classList.add("walking");placeWalker(w);
+   placeWalker(w);
   }
  };
  walkRaf=requestAnimationFrame(step);
@@ -997,13 +1060,15 @@ function startIslandWalkers(){
 function tapAnimal(id,btn){
  var a=byId(id);S.selected=id;
  var now=Date.now(),last=S.tapCooldown[id]||0;
+ var walker=islandWalkers[id],wasSleeping=walker&&(walker.state==="sleeping"||walker.state==="waking");
  var rect=btn.getBoundingClientRect(),isl=document.getElementById("island").getBoundingClientRect();
  var xPct=((rect.left+rect.width/2-isl.left)/isl.width)*100;
  var yPx=isl.bottom-rect.top+6;
  var bubble=document.createElement("div");bubble.className="bubble";
- bubble.textContent=a.name+"！";burstAt(btn,12);flyStars(btn,5);
- var walker=islandWalkers[id];if(walker){walker.wait=Math.max(walker.wait,1.25);walker.happyUntil=performance.now()+650}
- btn.classList.remove("happy");void btn.offsetWidth;btn.classList.add("happy");setTimeout(function(){btn.classList.remove("happy")},680);
+ bubble.textContent=wasSleeping?a.name+"、おはよう！":a.name+"！";burstAt(btn,12);flyStars(btn,5);
+ if(walker){walker.speed=0;walker.happyUntil=performance.now()+(wasSleeping?980:660);setAnimalState(walker,wasSleeping?"waking":"happy",wasSleeping?.78:.66);
+  if(wasSleeping)setTimeout(function(){if(walker.el===btn&&walker.state==="waking"){walker.happyUntil=performance.now()+620;setAnimalState(walker,"happy",.62)}},790)}
+ else{btn.classList.remove("happy");void btn.offsetWidth;btn.classList.add("happy");setTimeout(function(){btn.classList.remove("happy")},680)}
  bubble.style.left=xPct+"%";bubble.style.bottom=yPx+"px";
  document.getElementById("islandFx").appendChild(bubble);
  setTimeout(function(){bubble.remove()},1300);
