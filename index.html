@@ -98,7 +98,7 @@
   /* Tabs */
   .tabs{display:flex;gap:8px;margin:14px 0 10px}
   .tab{flex:1;min-height:56px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);
-    font-size:17px;font-weight:900;color:var(--sub);padding:6px 2px}
+    font-size:15px;font-weight:900;color:var(--sub);padding:6px 2px}
   .tab.on{background:linear-gradient(180deg,#ffb3cd,var(--pink));color:#fff}
   .tab:active{transform:translateY(2px)}
   .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px 20px}
@@ -348,6 +348,10 @@
   .mission{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px;border-radius:22px;text-align:left;color:#24324a;background:linear-gradient(180deg,#e8fbff,#bfeaff);border:3px solid #fff;box-shadow:0 6px 0 rgba(18,105,150,.22)}
   .mission:active{transform:translateY(3px)} .mission .micon{font-size:40px}.mission b{font-size:18px;display:block}.mission span{font-weight:800;color:#52648c}
   .island.night{background:linear-gradient(180deg,#1d2f52 0%,#355070 42%,#6fdcff 56%,#087db4 78%,#064e73 100%)}
+  .paths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .pathcard{min-height:150px;border-radius:22px;border:3px solid #fff;color:#24324a;font-weight:900;box-shadow:0 6px 0 rgba(36,50,74,.18);padding:14px 6px}
+  .pathcard:active{transform:translateY(3px)} .pathcard .picon{font-size:46px;display:block}.pathcard small{display:block;color:#52648c;margin-top:6px;line-height:1.4}
+  .pathcard.forest{background:linear-gradient(180deg,#d8ffd0,#8fe388)} .pathcard.sea{background:linear-gradient(180deg,#d2f2ff,#7fd0ff)} .pathcard.sky{background:linear-gradient(180deg,#ffe3f2,#ffc2e0)}
   .island.night .sun{background:radial-gradient(circle at 38% 34%,#fff,#ffeeb0 55%,#ffd93d);box-shadow:0 0 30px 10px rgba(255,238,176,.55)}
   @keyframes shellfly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
 </style>
@@ -413,6 +417,7 @@
   <nav class="tabs">
     <button class="tab on" data-tab="play">🥚 たまご</button>
     <button class="tab" data-tab="friends">🍎 ごはん</button>
+    <button class="tab" data-tab="adventure">🧭 ぼうけん</button>
     <button class="tab" data-tab="zukan">📖 ずかん</button>
   </nav>
 
@@ -485,14 +490,14 @@ function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
   rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
-  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0};
+  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0};
 }
 var SAVE_KEY="tamago-rescue-save-v1";
 function saveGame(){
  try{
   var data={stars:S.stars,sound:S.sound,owned:S.owned,selected:S.selected,
    rescues:S.rescues,fed:S.fed,totalEarned:S.totalEarned,goalIndex:S.goalIndex,
-   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex};
+   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex,adventures:S.adventures,shells:S.shells};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(e){}
 }
@@ -882,6 +887,7 @@ function renderPanel(){
   b.classList.toggle("on",b.getAttribute("data-tab")===S.tab);
  });
  if(S.tab==="friends")return renderFriends();
+ if(S.tab==="adventure")return renderAdventure();
  if(S.tab==="zukan")return renderZukan();
  if(S.mode==="challenge")return renderChallenge();
  if(S.mode==="hatch")return renderHatch();
@@ -1047,6 +1053,37 @@ function renderReveal(){
  document.getElementById("eggGo").addEventListener("click",function(){
   S.mode="home";S.tab="play";sndPop();saveGame();renderPanel();
  });
+}
+function renderAdventure(){
+ var areas=[
+  {id:"forest",icon:"🌲",name:"もりの みち",hint:"かぎや ほしを<br>みつけやすい"},
+  {id:"sea",icon:"🐚",name:"うみの はまべ",hint:"かいがらを<br>あつめられる"},
+  {id:"sky",icon:"🌈",name:"にじの おか",hint:"レアな ごほうび<br>チャンス"}
+ ];
+ panel.innerHTML="<h2>🧭 ぼうけんに でかけよう！</h2>"
+  +'<p class="lead">すきな みちを えらんでね。なにが おこるかは おたのしみ！ かいがら🐚 '+S.shells+'こ　ぼうけん '+S.adventures+'かい</p>'
+  +'<div class="paths">'+areas.map(function(a){return '<button class="pathcard '+a.id+'" data-path="'+a.id+'"><span class="picon">'+a.icon+'</span>'+a.name+'<small>'+a.hint+'</small></button>'}).join("")+"</div>"
+  +'<p class="note">ぼうけんでは、ほし・かぎ・かいがら・なかまの げんきが みつかるよ✨</p>';
+ panel.querySelectorAll("[data-path]").forEach(function(b){
+  b.addEventListener("click",function(){goAdventure(b.getAttribute("data-path"),b)});
+ });
+}
+function goAdventure(area,btn){
+ S.adventures++;
+ var roll=Math.random(),msg="";
+ if(area==="sea"&&roll<0.55){var sh=1+rand(3);S.shells+=sh;msg="🐚 かいがらを "+sh+"こ みつけた！";
+  if(S.shells>=10){S.shells-=10;S.keys++;msg+="<br>🗝️ かいがら10こで かぎに なった！"}}
+ else if(roll<0.38){var n=12+rand(24);addStars(n,true);msg="⭐ ほしを "+n+"こ みつけた！"}
+ else if(roll<0.58){S.keys++;msg="🗝️ かぎを みつけた！<br>たからばこを あけられるよ"}
+ else if(roll<0.78){
+  var ids=Object.keys(S.owned);
+  if(ids.length){var id=ids[rand(ids.length)],o=S.owned[id];o.xp+=30;
+   while(o.xp>=xpNeed(o.level)){o.xp-=xpNeed(o.level);o.level++}
+   msg="💛 "+byId(id).name+" が げんきに なった！"}
+  else{addStars(20,true);msg="⭐ ほしを 20こ みつけた！"}
+ }else{var n2=area==="sky"?35+rand(36):18+rand(28);addStars(n2,true);msg="🌈 きらきら ほしを "+n2+"こ みつけた！"}
+ sndFanfare(area==="sky"?3:2);confetti(area==="sky"?80:45);burstAt(btn,26);toast(msg);
+ renderHud(true);renderIsland();saveGame();checkGoals();renderPanel();
 }
 function renderFriends(){
  var ids=Object.keys(S.owned);
