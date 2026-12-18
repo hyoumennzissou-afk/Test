@@ -363,6 +363,7 @@
     <div class="pill">🐾<span class="num" id="friendNum">0</span><small>なかま</small></div>
     <div class="pill">🗝️<span class="num" id="keyNum">0</span><small>かぎ</small></div>
     <button class="iconbtn" id="soundBtn" aria-label="おとの オン・オフ">🔊</button>
+    <button class="iconbtn" id="musicBtn" aria-label="おんがくの オン・オフ">🎵</button>
     <button class="iconbtn" id="resetBtn" aria-label="はじめから やりなおす">↺</button>
   </div>
 
@@ -459,7 +460,13 @@ var ANIMALS=[
  {id:"oumu",emoji:"🦜",name:"おうむ",hab:"sky",rar:2,earn:2},
  {id:"fukurou",emoji:"🦉",name:"ふくろう",hab:"sky",rar:2,earn:2},
  {id:"flamingo",emoji:"🦩",name:"ふらみんご",hab:"sky",rar:3,earn:4},
- {id:"dragon",emoji:"🐲",name:"どらごん",hab:"sky",rar:4,earn:8}
+ {id:"dragon",emoji:"🐲",name:"どらごん",hab:"sky",rar:4,earn:8},
+ {id:"saru",emoji:"🐵",name:"さる",hab:"forest",rar:1,earn:1},
+ {id:"kuma",emoji:"🐻",name:"くま",hab:"forest",rar:3,earn:4},
+ {id:"hitode",emoji:"⭐",name:"ひとで",hab:"sea",rar:1,earn:1},
+ {id:"same",emoji:"🦈",name:"さめ",hab:"sea",rar:3,earn:4},
+ {id:"tsubame",emoji:"🐦",name:"つばめ",hab:"sky",rar:1,earn:1},
+ {id:"hakucho",emoji:"🦢",name:"はくちょう",hab:"sky",rar:3,earn:4}
 ];
 var RARITY=[null,
  {label:"⭐ ノーマル",stars:"⭐",cls:"r1"},
@@ -490,14 +497,14 @@ function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
   rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
-  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0};
+  keys:0,chests:0,correct:0,playSeconds:0,sinceRare:0,missionIndex:0,adventures:0,shells:0,music:false};
 }
 var SAVE_KEY="tamago-rescue-save-v1";
 function saveGame(){
  try{
   var data={stars:S.stars,sound:S.sound,owned:S.owned,selected:S.selected,
    rescues:S.rescues,fed:S.fed,totalEarned:S.totalEarned,goalIndex:S.goalIndex,
-   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex,adventures:S.adventures,shells:S.shells};
+   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds,sinceRare:S.sinceRare,missionIndex:S.missionIndex,adventures:S.adventures,shells:S.shells,music:S.music};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(e){}
 }
@@ -576,7 +583,13 @@ var ANIMAL_STYLE={
  oumu:{body:"#3ecf6f",belly:"#d8ffd0",accent:"#ff6b5e",ear:"tuft",mark:"beak"},
  fukurou:{body:"#9b6b4a",belly:"#f2ddc4",accent:"#5b3a22",ear:"point",mark:"owl"},
  flamingo:{body:"#ff9fc2",belly:"#ffe0ee",accent:"#ff4f8f",ear:"none",mark:"longbeak"},
- dragon:{body:"#53d769",belly:"#eaffd0",accent:"#ffb52e",ear:"horns",mark:"wings"}
+ dragon:{body:"#53d769",belly:"#eaffd0",accent:"#ffb52e",ear:"horns",mark:"wings"},
+ saru:{body:"#b07a4a",belly:"#ffe2bd",accent:"#7a4a24",ear:"round",mark:"cheek"},
+ kuma:{body:"#8a5a35",belly:"#ffe8cf",accent:"#5b3a22",ear:"round",mark:"cheek"},
+ hitode:{body:"#ffb52e",belly:"#ffe9a8",accent:"#ff8a2e",ear:"none",mark:"star"},
+ same:{body:"#7fb7d9",belly:"#ffffff",accent:"#2f6f9f",ear:"fin",mark:"fin"},
+ tsubame:{body:"#355070",belly:"#ffffff",accent:"#ff6b5e",ear:"tuft",mark:"beak"},
+ hakucho:{body:"#ffffff",belly:"#fff7fb",accent:"#ffb52e",ear:"none",mark:"longbeak"}
 };
 function animalSVG(a,size){
  var st=ANIMAL_STYLE[a.id]||{body:"#fff",belly:"#ffeef5",accent:"#ff8fb5",ear:"round",mark:""};
@@ -609,6 +622,7 @@ function animalSVG(a,size){
  if(st.mark==="owl")extra='<circle cx="38" cy="54" r="12" fill="#fff"/><circle cx="62" cy="54" r="12" fill="#fff"/><circle cx="38" cy="54" r="5" fill="#24324a"/><circle cx="62" cy="54" r="5" fill="#24324a"/>';
  if(st.mark==="spout")extra='<path d="M50 24 Q38 6 24 12 M50 24 Q50 2 62 8 M50 24 Q66 8 78 16" fill="none" stroke="#8fd8ff" stroke-width="5" stroke-linecap="round"/><circle cx="22" cy="12" r="4" fill="#b9efff"/><circle cx="64" cy="7" r="4" fill="#b9efff"/><circle cx="80" cy="17" r="4" fill="#b9efff"/>';
  if(st.mark==="tentacle")extra='<path d="M28 86 q4 12 12 4 q6 12 14 2 q8 10 14-2 q8 8 12-4" fill="none" stroke="'+st.accent+'" stroke-width="7" stroke-linecap="round"/>';
+ if(st.mark==="star")extra='<path d="M50 8 L59 36 L88 36 L65 54 L73 84 L50 67 L27 84 L35 54 L12 36 L41 36Z" fill="#ffd93d" stroke="#ff8a2e" stroke-width="3" stroke-linejoin="round" opacity=".9"/>';
  if(st.mark==="fin")extra='<path d="M20 66 Q4 58 8 42 Q24 48 28 62Z" fill="'+st.accent+'"/><path d="M80 66 Q96 58 92 42 Q76 48 72 62Z" fill="'+st.accent+'"/>';
  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100" role="img" aria-label="'+esc(a.name)+'">'+back+ears+face+extra+'</svg>';
 }
@@ -666,6 +680,21 @@ function sndRichChord(notes,delay){notes.forEach(function(f){tone(f,.42,"triangl
 var _sndGood=sndGood; sndGood=function(){_sndGood();sndRichChord([523,659,784],.18)};
 var _sndFanfare=sndFanfare; sndFanfare=function(rar){_sndFanfare(rar);sndRichChord([523,659,784,1047],.35);if(rar>=3)sndRichChord([659,784,1047,1319],.72);if(rar>=4)sndRichChord([784,1047,1319,1568],1.05)};
 var _sndLevel=sndLevel; sndLevel=function(){_sndLevel();sndRichChord([784,988,1175],.28)};
+var musicTimer=null,musicStep=0;
+function playMusicNote(){
+ if(!S.music||!S.sound||document.hidden)return;
+ var notes=[523,587,659,784,659,587,523,587,659,784,880,784,659,587,523,0];
+ var f=notes[musicStep%notes.length];musicStep++;
+ if(f)tone(f,.55,"triangle",0,.045);
+ if(musicStep%4===0)tone(262,.8,"sine",0,.03);
+}
+function setMusic(on){
+ S.music=on;
+ document.getElementById("musicBtn").textContent=on?"🎶":"🎵";
+ if(on){audio();playMusicNote();clearInterval(musicTimer);musicTimer=setInterval(playMusicNote,620)}
+ else clearInterval(musicTimer);
+ saveGame();
+}
 function speak(text){
  if(!S.sound||!("speechSynthesis" in window))return;
  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);
@@ -1181,6 +1210,9 @@ document.getElementById("soundBtn").addEventListener("click",function(){
  if(S.sound)sndPop();else if("speechSynthesis" in window)speechSynthesis.cancel();
  saveGame();toast(S.sound?"🔊 おと ON":"🔇 おと OFF");
 });
+document.getElementById("musicBtn").addEventListener("click",function(){
+ setMusic(!S.music);toast(S.music?"🎶 おんがく ON":"🎵 おんがく OFF");
+});
 var modal=document.getElementById("resetModal");
 document.getElementById("resetBtn").addEventListener("click",function(){
  sndPop();modal.classList.add("show");
@@ -1189,7 +1221,7 @@ document.getElementById("resetNo").addEventListener("click",function(){
  sndPop();modal.classList.remove("show");
 });
 document.getElementById("resetYes").addEventListener("click",function(){
- var sound=S.sound;S=freshState();S.sound=sound;
+ var sound=S.sound,music=S.music;S=freshState();S.sound=sound;S.music=music;
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  saveGame();
  modal.classList.remove("show");
@@ -1200,6 +1232,7 @@ modal.addEventListener("click",function(ev){if(ev.target===modal)modal.classList
 
 /* 初期表示 */
 document.getElementById("soundBtn").textContent=S.sound?"🔊":"🔇";
+document.getElementById("musicBtn").textContent=S.music?"🎶":"🎵";
 var hourNow=new Date().getHours();
 if(hourNow>=18||hourNow<6)document.getElementById("island").classList.add("night");
 setInterval(function(){if(!document.hidden){S.playSeconds+=10;saveGame()}},10000);
