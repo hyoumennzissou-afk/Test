@@ -336,6 +336,15 @@
     text-shadow:0 0 10px #ffd93d}
   @keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.35);opacity:0}}
   .shell-piece{position:fixed;z-index:86;pointer-events:none;font-size:34px;animation:shellfly 1.05s ease-out forwards}
+  .unlock-deco{position:absolute;z-index:5;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.2));animation:unlockbob 2.6s ease-in-out infinite}
+  @keyframes unlockbob{50%{transform:translateY(-6px) rotate(2deg)}}
+  .treasure{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px;border-radius:22px;text-align:left;color:#6b4a00;background:linear-gradient(180deg,#fff3b0,#ffd93d);border:3px solid #fff;box-shadow:0 6px 0 rgba(146,96,0,.25)}
+  .treasure:active{transform:translateY(3px)}
+  .treasure .ticon{font-size:42px;animation:wiggle 1.6s ease-in-out infinite}
+  .treasure b{font-size:18px;display:block}.treasure span{font-weight:800;color:#8a6500}
+  .parent-note{margin:12px 2px 0;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.78);color:#52648c;font-size:13px;font-weight:800;line-height:1.65;text-align:center}
+  .reveal.rare3 .biganimal,.reveal.rare4 .biganimal{animation:pop .65s cubic-bezier(.2,1.6,.4,1),rarepulse 1.4s ease-in-out .65s infinite}
+  @keyframes rarepulse{50%{transform:scale(1.06) rotate(1deg)}}
   @keyframes shellfly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
 </style>
 </head>
@@ -344,6 +353,7 @@
   <div class="hud">
     <div class="pill" id="starPill">⭐<span class="num" id="starNum">30</span><small>ほし</small></div>
     <div class="pill">🐾<span class="num" id="friendNum">0</span><small>なかま</small></div>
+    <div class="pill">🗝️<span class="num" id="keyNum">0</span><small>かぎ</small></div>
     <button class="iconbtn" id="soundBtn" aria-label="おとの オン・オフ">🔊</button>
     <button class="iconbtn" id="resetBtn" aria-label="はじめから やりなおす">↺</button>
   </div>
@@ -403,7 +413,8 @@
   </nav>
 
   <main class="panel" id="panel"></main>
-  <p class="note">リッチ版：なかまは ほしを あつめてくれるよ。しまの なかまを タップすると よろこぶよ💛</p>
+  <p class="note">なかまは ほしを あつめてくれるよ。しまの なかまを タップすると よろこぶよ💛</p>
+  <p class="parent-note">保護者の方へ：進行はこの端末に保存されます。音は右上の🔊、最初からは↺で確認してから戻せます。5〜10分を目安に休憩をはさんでください。</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -469,9 +480,32 @@ var S;
 function freshState(){
  return {stars:30,sound:true,owned:{},selected:null,tab:"play",mode:"home",
   pending:null,question:null,wrong:0,cracks:0,lastHatch:null,
-  rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{}};
+  rescues:0,fed:0,totalEarned:0,goalIndex:0,tapCooldown:{},
+  keys:0,chests:0,correct:0,playSeconds:0};
 }
-S=freshState();
+var SAVE_KEY="tamago-rescue-save-v1";
+function saveGame(){
+ try{
+  var data={stars:S.stars,sound:S.sound,owned:S.owned,selected:S.selected,
+   rescues:S.rescues,fed:S.fed,totalEarned:S.totalEarned,goalIndex:S.goalIndex,
+   keys:S.keys,chests:S.chests,correct:S.correct,playSeconds:S.playSeconds};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+ }catch(e){}
+}
+function loadGame(){
+ var base=freshState();
+ try{
+  var raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)return base;
+  var data=JSON.parse(raw);
+  for(var k in base){if(data[k]!==undefined)base[k]=data[k]}
+  base.tab="play";base.mode="home";base.pending=null;base.question=null;
+  base.wrong=0;base.cracks=0;base.lastHatch=null;base.tapCooldown={};
+  if(!base.owned||typeof base.owned!=="object")base.owned={};
+  return base;
+ }catch(e){return base}
+}
+S=loadGame();
 
 var GOALS=[
  {text:"たまごを 1こ たすけよう",reward:10,check:function(){return S.rescues>=1}},
@@ -496,7 +530,8 @@ function anyRarity(r){for(var k in S.owned){var a=byId(k);if(a&&a.rar>=r)return 
 function byId(id){for(var i=0;i<ANIMALS.length;i++)if(ANIMALS[i].id===id)return ANIMALS[i];return null}
 function xpNeed(level){return level*30}
 function earnOf(a,o){return Math.round(a.earn*o.count*(1+0.5*(o.level-1)))}
-function totalEarn(){var n=0;for(var k in S.owned)n+=earnOf(byId(k),S.owned[k]);return n}
+function friendBoost(){return 1+Math.min(0.5,uniqueCount()*0.03)+(anyRarity(4)?0.25:anyRarity(3)?0.1:0)}
+function totalEarn(){var n=0;for(var k in S.owned)n+=earnOf(byId(k),S.owned[k]);return Math.max(n,Math.round(n*friendBoost()))}
 function rand(n){return Math.floor(Math.random()*n)}
 function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=rand(i+1);var t=a[i];a[i]=a[j];a[j]=t}return a}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
@@ -642,7 +677,7 @@ function floatText(html,xPct,yPx,color){
  setTimeout(function(){d.remove()},1600);
 }
 function addStars(n,silent){
- S.stars+=n;if(n>0)S.totalEarned+=n;renderHud(true);
+ S.stars+=n;if(n>0)S.totalEarned+=n;renderHud(true);saveGame();
  if(!silent&&n>0)sndCoin();
 }
 function checkGoals(){
@@ -654,11 +689,12 @@ function checkGoals(){
   confetti(30);sndLevel();
  }
  if(advanced)renderHud(true);
- renderGoal();
+ renderGoal();saveGame();
 }
 function renderHud(pulse){
  document.getElementById("starNum").textContent=S.stars;
  document.getElementById("friendNum").textContent=totalFriends();
+ document.getElementById("keyNum").textContent=S.keys||0;
  if(pulse){var p=document.getElementById("starPill");p.classList.remove("pulse");
   void p.offsetWidth;p.classList.add("pulse")}
 }
@@ -673,6 +709,8 @@ function renderGoal(){
 function renderIsland(){
  var box=document.getElementById("islandAnimals");box.innerHTML="";
  var ids=Object.keys(S.owned);
+ var unlocks=[[3,"⛲",44,150,38],[5,"🏠",8,150,42],[8,"🎈",82,190,40],[10,"🚢",76,58,42],[13,"🏰",42,176,46],[16,"🌈",58,205,44],[18,"👑",47,218,42]];
+ unlocks.forEach(function(u){if(uniqueCount()>=u[0]){var d=document.createElement("span");d.className="unlock-deco";d.textContent=u[1];d.style.left=u[2]+"%";d.style.bottom=u[3]+"px";d.style.fontSize=u[4]+"px";box.appendChild(d)}});
  if(ids.length===0){
   var sign=document.createElement("div");sign.className="empty-sign";
   sign.innerHTML="🥚 たまごを たすけて<br>なかまを あつめよう！";
@@ -845,13 +883,32 @@ function renderHome(){
    +'<span class="ehint">'+e.hint+'</span>'
    +'<span class="price">⭐'+e.price+"</span></button>";
  }).join("");
- panel.innerHTML="<h2>🥚 たまごを たすけよう！</h2>"
+ var treasure=S.keys>0?'<button class="treasure" id="treasureBtn"><span class="ticon">🧰</span><span><b>たからばこが あるよ！</b><span>かぎ🗝️'+S.keys+'こで あけられるよ</span></span></button>':"";
+ panel.innerHTML="<h2>🥚 たまごを たすけよう！</h2>"+treasure
   +'<p class="lead">すきな たまごを えらんでね。もんだいに こたえると、なかまが うまれるよ。なにが でるかは おたのしみ！</p>'
   +'<div class="eggs">'+cards+"</div>"
   +'<p class="note">もんだいに せいかいすると ⭐+5 もらえるよ🎉</p>';
  panel.querySelectorAll("[data-egg]").forEach(function(b){
   b.addEventListener("click",function(){chooseEgg(b.getAttribute("data-egg"),b)});
  });
+ var tb=document.getElementById("treasureBtn");
+ if(tb)tb.addEventListener("click",function(){openTreasure(tb)});
+}
+function openTreasure(btn){
+ if(S.keys<=0)return;
+ S.keys--;S.chests++;
+ var roll=Math.random(),msg="";
+ if(roll<0.55){var n=25+rand(36);addStars(n,true);msg="🧰 たからばこから ⭐+"+n+"！"}
+ else if(roll<0.82){S.keys+=2;msg="🧰 かぎが 2こ でてきた！🗝️🗝️"}
+ else{
+  var ids=Object.keys(S.owned);
+  if(ids.length){var id=ids[rand(ids.length)],o=S.owned[id];o.xp+=40;
+   while(o.xp>=xpNeed(o.level)){o.xp-=xpNeed(o.level);o.level++}
+   msg="🧰 "+byId(id).name+" が げんきに なった！"}
+  else{addStars(40,true);msg="🧰 たからばこから ⭐+40！"}
+ }
+ sndFanfare(3);confetti(70);burstAt(btn,28);toast(msg);
+ renderHud(true);renderIsland();saveGame();checkGoals();renderPanel();
 }
 function chooseEgg(hab,btn){
  var e=EGGS[hab];
@@ -864,7 +921,7 @@ function chooseEgg(hab,btn){
  }
  S.stars-=e.price;renderHud(true);
  S.pending=hab;S.question=makeQuestion();S.wrong=0;S.mode="challenge";
- sndPop();renderPanel();
+ sndPop();saveGame();renderPanel();
  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderChallenge(){
@@ -879,7 +936,7 @@ function renderChallenge(){
   +'<button class="backbtn" id="backBtn">やめて たまごを もどす（⭐'+e.price+" もどる）</button>";
  document.getElementById("readBtn").addEventListener("click",function(){speak(q.speak)});
  document.getElementById("backBtn").addEventListener("click",function(){
-  addStars(e.price,true);S.pending=null;S.mode="home";sndPop();renderPanel();
+  addStars(e.price,true);S.pending=null;S.mode="home";sndPop();saveGame();renderPanel();
  });
  panel.querySelectorAll(".ans").forEach(function(b){
   b.addEventListener("click",function(){answer(b)});
@@ -888,7 +945,9 @@ function renderChallenge(){
 function answer(btn){
  var q=S.question,fb=document.getElementById("feedback");
  if(btn.getAttribute("data-ans")===String(q.answer)){
-  sndGood();confetti(26);addStars(5,true);
+  S.correct++;
+  if(S.correct%4===0){S.keys++;setTimeout(function(){toast("🗝️ かぎを みつけた！<br>たからばこを あけられるよ")},350)}
+  sndGood();confetti(26);addStars(5,true);saveGame();
   fb.textContent="🎉 せいかい！ ⭐+5 ゲット！";fb.className="feedback good";
   panel.querySelectorAll(".ans").forEach(function(b){b.style.pointerEvents="none"});
   setTimeout(function(){S.mode="hatch";S.cracks=0;renderPanel();
@@ -935,13 +994,14 @@ function hatchNow(){
  else{S.owned[a.id].count++;addStars(10,true)}
  S.selected=a.id;S.rescues++;S.lastHatch={id:a.id,isNew:isNew};
  S.pending=null;S.mode="reveal";
- sndFanfare(a.rar);confetti(a.rar>=3?90:a.rar===2?60:40);
+ if(S.rescues%3===0)S.keys++;
+ sndFanfare(a.rar);confetti(a.rar>=4?130:a.rar===3?90:a.rar===2?60:40);saveGame();
  renderHud();renderIsland();renderPanel();checkGoals();setTimeout(function(){burstAt(document.querySelector(".biganimal"),a.rar>=3?34:22)},60);
  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderReveal(){
  var a=byId(S.lastHatch.id),isNew=S.lastHatch.isNew,r=RARITY[a.rar];
- panel.innerHTML='<div class="reveal">'
+ panel.innerHTML='<div class="reveal rare'+a.rar+'">'
   +(a.rar>=2?'<div class="rays"></div>':"")
   +'<span class="rarity '+r.cls+'">'+r.label+"</span>"
   +'<span class="biganimal">'+animalSVG(a,168)+"</span>"
@@ -952,10 +1012,10 @@ function renderReveal(){
   +'<button class="bigbtn" id="feedGo">🍎 ごはんを あげよう</button>'
   +'<button class="bigbtn green" id="eggGo">🥚 つぎの たまごを さがす</button></div>';
  document.getElementById("feedGo").addEventListener("click",function(){
-  S.mode="home";S.tab="friends";sndPop();renderPanel();
+  S.mode="home";S.tab="friends";sndPop();saveGame();renderPanel();
  });
  document.getElementById("eggGo").addEventListener("click",function(){
-  S.mode="home";S.tab="play";sndPop();renderPanel();
+  S.mode="home";S.tab="play";sndPop();saveGame();renderPanel();
  });
 }
 function renderFriends(){
@@ -992,7 +1052,7 @@ function renderFriends(){
   +'<div class="xplabel">つぎの レベルまで あと '+(need-o.xp)+"</div>"
   +'<div class="foods">'+foods+"</div></div>";
  panel.querySelectorAll("[data-friend]").forEach(function(b){
-  b.addEventListener("click",function(){S.selected=b.getAttribute("data-friend");sndPop();renderPanel()});
+  b.addEventListener("click",function(){S.selected=b.getAttribute("data-friend");sndPop();saveGame();renderPanel()});
  });
  panel.querySelectorAll("[data-food]").forEach(function(b){
   b.addEventListener("click",function(){feed(FOODS[Number(b.getAttribute("data-food"))],b)});
@@ -1020,7 +1080,7 @@ function feed(food,btn){
   if(face)face.classList.add("levelup");
   toast("🎉 "+a.emoji+" "+a.name+" が レベル"+o.level+"に なった！<br>ほしを もっと あつめるよ⭐");
  }
- checkGoals();
+ saveGame();checkGoals();
 }
 function renderZukan(){
  var n=uniqueCount(),pct=Math.round(n/ANIMALS.length*100);
@@ -1040,7 +1100,7 @@ function renderZukan(){
   +'<p class="note">🌈 でんせつは とっても でにくいよ。そらの たまごが チャンス！</p>';
  panel.querySelectorAll("[data-z]").forEach(function(b){
   b.addEventListener("click",function(){
-   S.selected=b.getAttribute("data-z");S.tab="friends";sndPop();renderPanel();
+   S.selected=b.getAttribute("data-z");S.tab="friends";sndPop();saveGame();renderPanel();
   });
  });
 }
@@ -1050,7 +1110,7 @@ document.getElementById("soundBtn").addEventListener("click",function(){
  S.sound=!S.sound;this.textContent=S.sound?"🔊":"🔇";
  this.setAttribute("aria-label",S.sound?"おとを けす":"おとを つける");
  if(S.sound)sndPop();else if("speechSynthesis" in window)speechSynthesis.cancel();
- toast(S.sound?"🔊 おと ON":"🔇 おと OFF");
+ saveGame();toast(S.sound?"🔊 おと ON":"🔇 おと OFF");
 });
 var modal=document.getElementById("resetModal");
 document.getElementById("resetBtn").addEventListener("click",function(){
@@ -1061,6 +1121,8 @@ document.getElementById("resetNo").addEventListener("click",function(){
 });
 document.getElementById("resetYes").addEventListener("click",function(){
  var sound=S.sound;S=freshState();S.sound=sound;
+ try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+ saveGame();
  modal.classList.remove("show");
  renderHud();renderGoal();renderIsland();renderPanel();
  toast("🥚 あたらしい ぼうけんの はじまり！");
@@ -1068,6 +1130,8 @@ document.getElementById("resetYes").addEventListener("click",function(){
 modal.addEventListener("click",function(ev){if(ev.target===modal)modal.classList.remove("show")});
 
 /* 初期表示 */
+document.getElementById("soundBtn").textContent=S.sound?"🔊":"🔇";
+setInterval(function(){if(!document.hidden){S.playSeconds+=10;saveGame()}},10000);
 renderHud();renderGoal();renderIsland();renderPanel();
 </script>
 </body>
